@@ -63,15 +63,18 @@
         }
     </style>
 </head>
-<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 overflow-hidden h-[100dvh] flex flex-col select-none">
+<body class="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100 transition-colors duration-200 overflow-hidden h-[100dvh] flex flex-col select-none">
 
     <!-- =========================================================
-         主畫面框架：手機單欄全屏看板 ／ iPad & 電腦雙欄專業排版
+         主畫面框架：手機 & iPad 統一清晰全幅看板 ／ 可透過 ☰ 一鍵展開或隱藏側欄
     ========================================================== -->
-    <div class="flex flex-1 overflow-hidden w-full max-w-[1600px] mx-auto bg-white dark:bg-slate-900 md:shadow-2xl">
+    <div class="flex flex-1 overflow-hidden w-full bg-white dark:bg-slate-900 relative">
 
-        <!-- 1. 左側車站與模式導覽欄 (僅於 iPad / 電腦 md 以上顯示) -->
-        <aside class="hidden md:flex md:w-[300px] lg:w-[340px] flex-col border-r border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 shrink-0">
+        <!-- 側欄背景遮罩 (手機 / iPad 展開抽屜時顯示) -->
+        <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 z-30 bg-black/40 backdrop-blur-sm hidden transition-opacity xl:hidden"></div>
+
+        <!-- 1. 可隱藏左側車站與模式導覽欄 (手機 / iPad 預設隱藏並以抽屜滑出；電腦版可一鍵收合) -->
+        <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-40 w-[300px] sm:w-[320px] flex flex-col border-r border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 shrink-0 shadow-2xl xl:shadow-none transform -translate-x-full transition-transform duration-300 ease-out">
             <!-- 品牌與工具列 -->
             <div class="px-4 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-slate-900">
                 <div class="flex items-center gap-2.5">
@@ -90,6 +93,9 @@
                     <button onclick="toggleTheme()" class="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="切換深色 / 淺色模式">
                         <svg class="w-4 h-4 dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
                         <svg class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                    </button>
+                    <button onclick="toggleSidebar(false)" class="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="隱藏側欄">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                     </button>
                 </div>
             </div>
@@ -128,78 +134,100 @@
                 <!-- 由 JS 渲染 -->
             </div>
 
-            <!-- 側欄底部狀態 -->
-            <div class="px-4 py-2.5 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-                <span>自動刷新：<strong id="countdown-desktop" class="text-slate-800 dark:text-slate-200">15</strong>s</span>
-                <button onclick="refreshCurrentBoard(true)" class="text-blue-600 dark:text-blue-400 font-semibold hover:underline">立即更新</button>
+            <!-- 側欄底部狀態與隱藏 ☰ 標記開關 -->
+            <div class="px-4 py-2.5 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-2 text-[11px] text-slate-500 dark:text-slate-400">
+                <button onclick="toggleHideMenuButton()" id="sidebar-hide-menu-btn" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold transition">
+                    <span class="flex items-center gap-2">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+                        <span>隱藏頂部「☰」標記</span>
+                    </span>
+                    <span id="sidebar-hide-menu-status" class="text-[10px] px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 font-bold">顯示中</span>
+                </button>
+                <div class="flex items-center justify-between tabular-nums">
+                    <span>自動刷新：<strong id="countdown-desktop" class="text-slate-800 dark:text-slate-200">15</strong>s</span>
+                    <button onclick="refreshCurrentBoard(true)" class="text-blue-600 dark:text-blue-400 font-semibold hover:underline">立即更新</button>
+                </div>
             </div>
         </aside>
 
-        <!-- 2. 主電子到站看板區 (手機全螢幕 / iPad & 電腦右側主視窗) -->
-        <main class="flex-1 flex flex-col overflow-hidden bg-white dark:bg-slate-900 relative">
+        <!-- 2. 主電子到站看板區 (手機與 iPad 同款清晰全幅排版) -->
+        <main class="flex-1 flex flex-col overflow-hidden bg-white dark:bg-slate-900 relative min-w-0">
 
             <!-- 頂部主題色看板標頭 (依模式動態變色：輕鐵綠 / 港鐵綫色 / 巴士紅 / 常用深藍) -->
             <header id="board-header" class="text-white px-4 sm:px-6 pt-3 pb-3.5 shrink-0 transition-colors duration-300 shadow-sm relative z-10" style="background-color: #05A65E;">
+                <div class="w-full max-w-3xl mx-auto">
                 
-                <!-- 第一行：左上模式/篩選下拉 + 右上 GPS 自動按鈕 & 手機工具 -->
-                <div class="flex items-center justify-between gap-2 mb-3">
-                    <!-- 左上：模式/路線/巴士公司篩選按鈕 -->
-                    <button id="top-left-selector" onclick="handleTopLeftAction()" class="flex items-center gap-1.5 text-left active:opacity-75 transition">
-                        <span id="top-left-content" class="flex items-center gap-1.5 font-bold text-base sm:text-lg tracking-tight">
-                            <!-- 由 JS 動態填入 -->
-                        </span>
-                    </button>
+                    <!-- 第一行：左上 ☰ 選單標記 + 模式/篩選下拉 + 右上 GPS 自動按鈕 & 工具 -->
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <!-- ☰ 三橫線標記按鈕 (可展開/隱藏側欄，亦可於選單中隱藏此標記) -->
+                            <button id="menu-toggle-btn" onclick="toggleSidebar()" class="p-2 -ml-1.5 rounded-xl bg-black/15 hover:bg-black/25 active:scale-95 transition shrink-0" title="顯示 / 隱藏側欄選單" aria-label="選單">
+                                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" viewBox="0 0 24 24">
+                                    <path d="M4 7h16"/>
+                                    <path d="M4 12h16"/>
+                                    <path d="M4 17h16"/>
+                                </svg>
+                            </button>
 
-                    <!-- 右上：收藏星標 + GPS 自動膠囊 + 主題切換 -->
-                    <div class="flex items-center gap-1.5 sm:gap-2">
-                        <button id="fav-star-btn" onclick="toggleCurrentFavorite()" class="p-1.5 sm:p-2 rounded-full bg-black/15 hover:bg-black/25 active:scale-95 transition" title="加入 / 移除常用車站">
-                            <svg id="fav-star-icon" class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
+                            <!-- 左上：模式/路線/巴士公司篩選按鈕 -->
+                            <button id="top-left-selector" onclick="handleTopLeftAction()" class="flex items-center gap-1.5 text-left active:opacity-75 transition min-w-0">
+                                <span id="top-left-content" class="flex items-center gap-1.5 font-bold text-base sm:text-lg tracking-tight truncate">
+                                    <!-- 由 JS 動態填入 -->
+                                </span>
+                            </button>
+                        </div>
+
+                        <!-- 右上：收藏星標 + GPS 自動膠囊 + 主題切換 -->
+                        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                            <button id="fav-star-btn" onclick="toggleCurrentFavorite()" class="p-1.5 sm:p-2 rounded-full bg-black/15 hover:bg-black/25 active:scale-95 transition" title="加入 / 移除常用車站">
+                                <svg id="fav-star-icon" class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
+                            </button>
+                            <button onclick="triggerGPSLocate()" id="gps-btn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/20 hover:bg-black/30 active:scale-95 text-xs font-bold tracking-wide transition">
+                                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z"/></svg>
+                                <span>GPS 自動</span>
+                            </button>
+                            <button id="header-theme-btn" onclick="toggleTheme()" class="p-1.5 sm:p-2 rounded-full bg-black/15 hover:bg-black/25 active:scale-95 transition" aria-label="切換深淺模式" title="切換深色 / 淺色模式">
+                                <svg class="w-4 h-4 dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+                                <svg class="w-4 h-4 hidden dark:block text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 第二行：左(黃色菱形月台/方向切換) + 中(特大站名下拉) + 右(即時大時鐘) -->
+                    <div class="grid grid-cols-[auto_1fr_auto] items-center gap-3 sm:gap-5">
+                        
+                        <!-- 左：黃色菱形月台 / 方向切換器 -->
+                        <button id="cycle-plat-btn" onclick="cyclePlatformOrDirection()" class="flex items-center gap-2.5 py-1 pr-1 rounded-xl hover:bg-white/10 active:scale-95 transition text-left" title="點擊切換月台或方向">
+                            <div class="w-9 h-9 sm:w-10 sm:h-10 bg-[#FFCE00] text-slate-900 flex items-center justify-center shadow-md diamond-badge shrink-0 ml-1">
+                                <span id="diamond-value" class="font-black text-base sm:text-lg leading-none">1</span>
+                            </div>
+                            <div class="leading-tight">
+                                <div class="flex items-center gap-1 text-xs sm:text-sm font-bold">
+                                    <span id="cycle-label-zh">月台</span>
+                                    <svg class="w-3.5 h-3.5 text-[#FFCE00]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                                </div>
+                                <div id="cycle-label-en" class="text-[11px] font-medium text-white/85">Platform</div>
+                            </div>
                         </button>
-                        <button onclick="triggerGPSLocate()" id="gps-btn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/20 hover:bg-black/30 active:scale-95 text-xs font-bold tracking-wide transition">
-                            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z"/></svg>
-                            <span>GPS 自動</span>
+
+                        <!-- 中：車站中英文名稱（點擊開啟車站選擇器） -->
+                        <button id="station-picker-trigger" onclick="openStationModal()" class="flex flex-col items-center justify-center min-w-0 py-0.5 px-2 rounded-xl hover:bg-white/10 active:scale-95 transition">
+                            <div class="flex items-center justify-center gap-1 max-w-full">
+                                <h2 id="board-station-zh" class="font-black text-2xl sm:text-3xl tracking-tight truncate leading-tight">頌富</h2>
+                                <svg id="station-chevron" class="w-4 h-4 sm:w-5 sm:h-5 text-white/85 shrink-0" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                            </div>
+                            <p id="board-station-en" class="text-[11px] sm:text-xs font-semibold text-white/90 tracking-wide truncate max-w-full mt-0.5">Chung Fu</p>
                         </button>
-                        <button onclick="toggleTheme()" class="md:hidden p-1.5 rounded-full bg-black/15 hover:bg-black/25 active:scale-95 transition" aria-label="切換深淺模式">
-                            <svg class="w-4 h-4 dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
-                            <svg class="w-4 h-4 hidden dark:block text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+
+                        <!-- 右：即時電子時鐘 -->
+                        <button onclick="refreshCurrentBoard(true)" class="text-right pl-1 active:opacity-75 transition" title="點擊立即刷新實時班次">
+                            <div id="live-clock" class="font-black text-2xl sm:text-3xl tabular-nums tracking-tight leading-none">14:01</div>
+                            <div class="text-[10px] text-white/75 mt-1 tabular-nums flex items-center justify-end gap-1">
+                                <span id="source-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span>
+                                <span id="countdown-mobile">15s</span>
+                            </div>
                         </button>
                     </div>
-                </div>
-
-                <!-- 第二行：左(黃色菱形月台/方向切換) + 中(特大站名下拉) + 右(即時大時鐘) -->
-                <div class="grid grid-cols-[auto_1fr_auto] items-center gap-3 sm:gap-5">
-                    
-                    <!-- 左：黃色菱形月台 / 方向切換器 -->
-                    <button id="cycle-plat-btn" onclick="cyclePlatformOrDirection()" class="flex items-center gap-2.5 py-1 pr-1 rounded-xl hover:bg-white/10 active:scale-95 transition text-left" title="點擊切換月台或方向">
-                        <div class="w-9 h-9 sm:w-10 sm:h-10 bg-[#FFCE00] text-slate-900 flex items-center justify-center shadow-md diamond-badge shrink-0 ml-1">
-                            <span id="diamond-value" class="font-black text-base sm:text-lg leading-none">1</span>
-                        </div>
-                        <div class="leading-tight">
-                            <div class="flex items-center gap-1 text-xs sm:text-sm font-bold">
-                                <span id="cycle-label-zh">月台</span>
-                                <svg class="w-3.5 h-3.5 text-[#FFCE00]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-                            </div>
-                            <div id="cycle-label-en" class="text-[11px] font-medium text-white/85">Platform</div>
-                        </div>
-                    </button>
-
-                    <!-- 中：車站中英文名稱（點擊開啟車站選擇器） -->
-                    <button id="station-picker-trigger" onclick="openStationModal()" class="flex flex-col items-center justify-center min-w-0 py-0.5 px-2 rounded-xl hover:bg-white/10 active:scale-95 transition">
-                        <div class="flex items-center justify-center gap-1 max-w-full">
-                            <h2 id="board-station-zh" class="font-black text-2xl sm:text-3xl tracking-tight truncate leading-tight">頌富</h2>
-                            <svg id="station-chevron" class="w-4 h-4 sm:w-5 sm:h-5 text-white/85 shrink-0" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
-                        </div>
-                        <p id="board-station-en" class="text-[11px] sm:text-xs font-semibold text-white/90 tracking-wide truncate max-w-full mt-0.5">Chung Fu</p>
-                    </button>
-
-                    <!-- 右：即時電子時鐘 -->
-                    <button onclick="refreshCurrentBoard(true)" class="text-right pl-1 active:opacity-75 transition" title="點擊立即刷新實時班次">
-                        <div id="live-clock" class="font-black text-2xl sm:text-3xl tabular-nums tracking-tight leading-none">14:01</div>
-                        <div class="text-[10px] text-white/75 mt-1 tabular-nums flex items-center justify-end gap-1">
-                            <span id="source-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span>
-                            <span id="countdown-mobile">15s</span>
-                        </div>
-                    </button>
                 </div>
             </header>
 
@@ -209,21 +237,23 @@
             </div>
 
             <!-- 車費票種快速切換列 (成人 / 長者$2 / 小童學生) -->
-            <div id="fare-tier-bar" class="bg-white dark:bg-slate-900/95 border-b border-slate-100 dark:border-slate-800/80 px-4 sm:px-6 py-1.5 flex items-center justify-between gap-2 text-[11px] shrink-0">
-                <div class="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
-                    <span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300 font-black text-[10px]">$</span>
-                    <span>八達通車費 · <span class="hidden sm:inline">點擊班次可加入行程計算</span><span class="sm:hidden">點選路線計總費</span></span>
-                </div>
-                <div class="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg">
-                    <button onclick="setFareTier('adult')" data-fare-tier="adult" class="fare-tier-btn px-2 py-0.5 rounded-md font-bold transition">成人</button>
-                    <button onclick="setFareTier('elderly')" data-fare-tier="elderly" class="fare-tier-btn px-2 py-0.5 rounded-md font-bold transition">長者$2</button>
-                    <button onclick="setFareTier('concession')" data-fare-tier="concession" class="fare-tier-btn px-2 py-0.5 rounded-md font-bold transition">小童/學生</button>
+            <div id="fare-tier-bar" class="bg-white dark:bg-slate-900/95 border-b border-slate-100 dark:border-slate-800/80 px-4 sm:px-6 py-1.5 text-[11px] shrink-0">
+                <div class="w-full max-w-3xl mx-auto flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
+                        <span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300 font-black text-[10px]">$</span>
+                        <span>八達通車費 · <span class="hidden sm:inline">點擊班次可加入行程計算</span><span class="sm:hidden">點選路線計總費</span></span>
+                    </div>
+                    <div class="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg">
+                        <button onclick="setFareTier('adult')" data-fare-tier="adult" class="fare-tier-btn px-2 py-0.5 rounded-md font-bold transition">成人</button>
+                        <button onclick="setFareTier('elderly')" data-fare-tier="elderly" class="fare-tier-btn px-2 py-0.5 rounded-md font-bold transition">長者$2</button>
+                        <button onclick="setFareTier('concession')" data-fare-tier="concession" class="fare-tier-btn px-2 py-0.5 rounded-md font-bold transition">小童/學生</button>
+                    </div>
                 </div>
             </div>
 
             <!-- 巴士路線快速搜尋列 (點擊「路線編號 🔍」展開) -->
             <div id="inline-route-search-wrap" class="hidden bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 py-2 shrink-0">
-                <div class="relative flex items-center">
+                <div class="w-full max-w-3xl mx-auto relative flex items-center">
                     <svg class="w-4 h-4 text-slate-400 absolute left-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                     <input id="inline-route-search" type="text" placeholder="輸入路線編號或目的地過濾 (如: 276B、967、K76、上水)..." 
                         class="w-full pl-9 pr-8 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm outline-none focus:border-red-500">
@@ -234,33 +264,35 @@
             </div>
 
             <!-- 核心實時班次清單區 -->
-            <div id="board-body" class="flex-1 overflow-y-auto divide-y divide-slate-200/75 dark:divide-slate-800/80 pb-safe-dock md:pb-8">
+            <div id="board-body" class="flex-1 overflow-y-auto divide-y divide-slate-200/75 dark:divide-slate-800/80 pb-safe-dock">
                 <!-- 由 JS 動態渲染高清晰度班次列 -->
             </div>
 
             <!-- 浮動行程車費計算器面板 (點選任何班次後自動展開) -->
-            <div id="cost-calc-bar" class="hidden shrink-0 mx-3 sm:mx-6 mb-24 md:mb-4 p-3 sm:px-4 sm:py-3 rounded-2xl bg-slate-900/95 dark:bg-slate-800/95 text-white shadow-2xl border border-slate-700/80 backdrop-blur-md z-20 transition-all">
-                <div class="flex items-center justify-between gap-3">
-                    <div class="min-w-0 flex-1">
-                        <div class="flex items-center gap-1.5 text-[11px] text-slate-300">
-                            <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">行程車費計算</span>
-                            <span id="calc-tier-label" class="opacity-80">成人八達通</span>
+            <div id="cost-calc-bar" class="hidden shrink-0 w-full max-w-3xl mx-auto px-3 sm:px-6 mb-24 z-20 transition-all">
+                <div class="p-3 sm:px-4 sm:py-3 rounded-2xl bg-slate-900/95 dark:bg-slate-800/95 text-white shadow-2xl border border-slate-700/80 backdrop-blur-md">
+                    <div class="flex items-center justify-between gap-3">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-1.5 text-[11px] text-slate-300">
+                                <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">行程車費計算</span>
+                                <span id="calc-tier-label" class="opacity-80">成人八達通</span>
+                            </div>
+                            <div id="calc-legs-list" class="flex items-center gap-1.5 overflow-x-auto py-1 text-xs font-semibold whitespace-nowrap">
+                                <!-- 已選車程膠囊由 JS 動態生成 -->
+                            </div>
                         </div>
-                        <div id="calc-legs-list" class="flex items-center gap-1.5 overflow-x-auto py-1 text-xs font-semibold whitespace-nowrap">
-                            <!-- 已選車程膠囊由 JS 動態生成 -->
+                        <div class="flex items-center gap-2.5 shrink-0 pl-2 border-l border-slate-700">
+                            <div class="text-right tabular-nums">
+                                <div class="text-[10px] text-slate-400">預計總成本</div>
+                                <div id="calc-total-amount" class="text-xl sm:text-2xl font-black text-[#FFCE00] leading-none">$0.0</div>
+                            </div>
+                            <button onclick="toggleRoundTrip()" id="round-trip-btn" class="px-2 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600 text-[11px] font-bold text-slate-200 border border-slate-600 transition" title="計算來回雙程總費用">
+                                來回×2
+                            </button>
+                            <button onclick="clearTripLegs()" class="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white transition" title="清除計算">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                            </button>
                         </div>
-                    </div>
-                    <div class="flex items-center gap-2.5 shrink-0 pl-2 border-l border-slate-700">
-                        <div class="text-right tabular-nums">
-                            <div class="text-[10px] text-slate-400">預計總成本</div>
-                            <div id="calc-total-amount" class="text-xl sm:text-2xl font-black text-[#FFCE00] leading-none">$0.0</div>
-                        </div>
-                        <button onclick="toggleRoundTrip()" id="round-trip-btn" class="px-2 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600 text-[11px] font-bold text-slate-200 border border-slate-600 transition" title="計算來回雙程總費用">
-                            來回×2
-                        </button>
-                        <button onclick="clearTripLegs()" class="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white transition" title="清除計算">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-                        </button>
                     </div>
                 </div>
             </div>
@@ -268,10 +300,10 @@
     </div>
 
     <!-- =========================================================
-         手機版懸浮毛玻璃膠囊底部導覽列 (完全還原截圖風格)
+         手機 & iPad 懸浮毛玻璃膠囊底部導覽列 (側欄隱藏時於所有裝置顯示)
     ========================================================== -->
-    <div class="md:hidden fixed inset-x-4 bottom-safe z-30 flex justify-center pointer-events-none">
-        <nav class="pointer-events-auto w-full max-w-md bg-white/85 dark:bg-slate-900/90 backdrop-blur-xl border border-slate-200/90 dark:border-slate-700/80 rounded-full p-1.5 shadow-[0_8px_30px_rgba(0,0,0,0.12)] grid grid-cols-4 gap-1">
+    <div id="floating-bottom-dock" class="fixed inset-x-4 bottom-safe z-30 flex justify-center pointer-events-none">
+        <nav class="pointer-events-auto w-full max-w-md sm:max-w-lg bg-white/85 dark:bg-slate-900/90 backdrop-blur-xl border border-slate-200/90 dark:border-slate-700/80 rounded-full p-1.5 shadow-[0_8px_30px_rgba(0,0,0,0.12)] grid grid-cols-4 gap-1">
             <button onclick="switchMode('lrt')" data-mobile-tab="lrt" class="mobile-tab py-2 rounded-full text-center transition-all duration-200">
                 <div class="text-sm font-bold leading-tight">輕鐵</div>
                 <div class="text-[10px] leading-tight mt-0.5 opacity-75">Light Rail</div>
@@ -307,6 +339,13 @@
             </div>
             <div id="modal-list" class="flex-1 overflow-y-auto p-2.5 space-y-1">
                 <!-- 由 JS 渲染選項 -->
+            </div>
+            <!-- 介面選項：隨時顯示或隱藏頂部「☰」標記 -->
+            <div class="px-4 py-2.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 flex items-center justify-between text-xs">
+                <span class="text-slate-500 dark:text-slate-400">頂部「☰」側欄標記</span>
+                <button onclick="toggleHideMenuButton()" id="modal-hide-menu-btn" class="px-3 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+                    隱藏標記
+                </button>
             </div>
         </div>
     </div>
@@ -375,7 +414,7 @@
         };
 
         const BUS_OPERATORS = {
-            ALL: { label: '所有巴士', badgeBg: '', textColor: '' },
+            ALL: { label: '所有巴士', badgeBg: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300', textColor: 'text-slate-800 dark:text-slate-200' },
             KMB: { label: '九巴', badgeBg: 'bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400', textColor: 'text-[#E32636] dark:text-red-400' },
             CTB: { label: '城巴', badgeBg: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400', textColor: 'text-[#EAB308] dark:text-amber-400' },
             GMB: { label: '小巴', badgeBg: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400', textColor: 'text-[#159947] dark:text-emerald-400' },
@@ -768,7 +807,9 @@
             fareTier: 'adult',            // 'adult' | 'elderly' | 'concession'
             tripLegs: [],
             nextLegId: 1,
-            isRoundTrip: false
+            isRoundTrip: false,
+            sidebarOpen: false,           // 手機與 iPad 預設隱藏側欄；大螢幕電腦版可自由展開／收合
+            hideMenuBtn: false            // 是否隱藏頂部「☰」選單標記
         };
 
         /**
@@ -780,7 +821,14 @@
                 if (savedTheme === 'dark') document.documentElement.classList.add('dark');
                 const savedFavs = JSON.parse(localStorage.getItem('hk_transit_favs') || 'null');
                 if (Array.isArray(savedFavs) && savedFavs.length > 0) state.favorites = savedFavs;
+                const savedHideMenu = localStorage.getItem('hk_transit_hide_menu_btn');
+                if (savedHideMenu === 'true') state.hideMenuBtn = true;
             } catch (e) {}
+
+            // 僅於超大螢幕電腦版 (>=1280px) 預設展開側欄，手機與 iPad 保持清晰全幅看板
+            state.sidebarOpen = window.innerWidth >= 1280;
+            applySidebarUI();
+            window.addEventListener('resize', applySidebarUI);
 
             document.getElementById('sidebar-search').addEventListener('input', (e) => {
                 state.sidebarQuery = e.target.value.trim().toLowerCase();
@@ -858,11 +906,94 @@
             document.getElementById('fare-tier-bar').classList.remove('hidden');
 
             closePickerModal();
+            if (window.innerWidth < 1280) {
+                toggleSidebar(false);
+            }
             updateTabButtonsUI();
             renderSidebarList();
             renderBoardHeader();
             renderTableHeader();
             refreshCurrentBoard(false);
+        }
+
+        /**
+         * 4.5 側欄顯示／隱藏控制與「☰」標記隱藏切換
+         */
+        function toggleSidebar(forceState) {
+            state.sidebarOpen = typeof forceState === 'boolean' ? forceState : !state.sidebarOpen;
+            applySidebarUI();
+        }
+
+        function toggleHideMenuButton() {
+            state.hideMenuBtn = !state.hideMenuBtn;
+            try { localStorage.setItem('hk_transit_hide_menu_btn', String(state.hideMenuBtn)); } catch (e) {}
+            if (state.hideMenuBtn && window.innerWidth < 1280) {
+                state.sidebarOpen = false;
+            }
+            applySidebarUI();
+            showToast(state.hideMenuBtn ? '已隱藏「☰」標記（點擊站名可重新開啟）' : '已顯示「☰」標記');
+        }
+
+        function applySidebarUI() {
+            const sidebar = document.getElementById('app-sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            const floatingDock = document.getElementById('floating-bottom-dock');
+            const boardBody = document.getElementById('board-body');
+            const costBar = document.getElementById('cost-calc-bar');
+            const menuBtn = document.getElementById('menu-toggle-btn');
+            const headerThemeBtn = document.getElementById('header-theme-btn');
+            const sidebarStatus = document.getElementById('sidebar-hide-menu-status');
+            const modalBtn = document.getElementById('modal-hide-menu-btn');
+
+            const isDesktop = window.innerWidth >= 1280;
+            const isDocked = isDesktop && state.sidebarOpen;
+
+            if (sidebar) {
+                if (isDesktop) {
+                    // 電腦版：可自由切換為左側固定欄或完全隱藏
+                    sidebar.classList.remove('fixed', 'inset-y-0', 'left-0', 'z-40', '-translate-x-full', 'translate-x-0');
+                    sidebar.classList.add('relative');
+                    sidebar.classList.toggle('hidden', !state.sidebarOpen);
+                    sidebar.classList.toggle('flex', state.sidebarOpen);
+                } else {
+                    // 手機 & iPad：一律採用抽屜式滑出，不壓縮清晰看板
+                    sidebar.classList.remove('hidden', 'relative');
+                    sidebar.classList.add('fixed', 'inset-y-0', 'left-0', 'z-40', 'flex');
+                    sidebar.classList.toggle('-translate-x-full', !state.sidebarOpen);
+                    sidebar.classList.toggle('translate-x-0', state.sidebarOpen);
+                }
+            }
+
+            if (backdrop) {
+                backdrop.classList.toggle('hidden', isDesktop || !state.sidebarOpen);
+            }
+
+            // 只要不是電腦固定側欄模式（即手機、iPad 及電腦收合側欄時），皆顯示底部懸浮膠囊導覽列
+            if (floatingDock) {
+                floatingDock.classList.toggle('hidden', isDocked);
+            }
+            if (boardBody) {
+                boardBody.classList.toggle('pb-safe-dock', !isDocked);
+                boardBody.classList.toggle('pb-8', isDocked);
+            }
+            if (costBar) {
+                costBar.classList.toggle('mb-24', !isDocked);
+                costBar.classList.toggle('mb-4', isDocked);
+            }
+            if (headerThemeBtn) {
+                headerThemeBtn.classList.toggle('hidden', isDocked);
+            }
+
+            // 控制頂部「☰」標記顯示或隱藏
+            if (menuBtn) {
+                menuBtn.classList.toggle('hidden', state.hideMenuBtn);
+            }
+            if (sidebarStatus) {
+                sidebarStatus.textContent = state.hideMenuBtn ? '已隱藏' : '顯示中';
+            }
+            if (modalBtn) {
+                modalBtn.textContent = state.hideMenuBtn ? '重新顯示 ☰' : '隱藏 ☰ 標記';
+            }
         }
 
         /**
@@ -1005,7 +1136,7 @@
 
             if (!state.etaCache[station.id]) {
                 document.getElementById('board-body').innerHTML = `
-                    <div class="p-6 space-y-4 animate-pulse">
+                    <div class="w-full max-w-3xl mx-auto p-6 space-y-4 animate-pulse">
                         <div class="h-16 rounded-xl bg-slate-100 dark:bg-slate-800"></div>
                         <div class="h-16 rounded-xl bg-slate-100 dark:bg-slate-800"></div>
                         <div class="h-16 rounded-xl bg-slate-100 dark:bg-slate-800"></div>
@@ -1119,7 +1250,7 @@
             const el = document.getElementById('table-header');
             if (state.mode === 'favorites') {
                 el.innerHTML = `
-                    <div class="flex items-center justify-between font-medium">
+                    <div class="w-full max-w-3xl mx-auto flex items-center justify-between font-medium">
                         <div>已收藏車站 <span class="opacity-70 ml-1">Quick Access</span></div>
                         <div>點擊查看即時看板</div>
                     </div>
@@ -1128,7 +1259,7 @@
             }
             if (state.mode === 'lrt') {
                 el.innerHTML = `
-                    <div class="grid grid-cols-[76px_1fr_92px] sm:grid-cols-[100px_1fr_110px] items-center">
+                    <div class="w-full max-w-3xl mx-auto grid grid-cols-[76px_1fr_92px] sm:grid-cols-[100px_1fr_110px] items-center">
                         <div><div class="font-semibold">路線編號</div><div class="text-[11px] opacity-80">Line</div></div>
                         <div><div class="font-semibold">終點站</div><div class="text-[11px] opacity-80">To</div></div>
                         <div class="text-right"><div class="font-semibold">預計抵達</div><div class="text-[11px] opacity-80">ETA</div></div>
@@ -1136,7 +1267,7 @@
                 `;
             } else if (state.mode === 'mtr') {
                 el.innerHTML = `
-                    <div class="grid grid-cols-[95px_1fr_95px] sm:grid-cols-[120px_1fr_110px] items-center">
+                    <div class="w-full max-w-3xl mx-auto grid grid-cols-[95px_1fr_95px] sm:grid-cols-[120px_1fr_110px] items-center">
                         <div><div class="font-semibold">月台</div><div class="text-[11px] opacity-80">Platform</div></div>
                         <div class="text-center"><div class="font-semibold">終點站</div><div class="text-[11px] opacity-80">To</div></div>
                         <div class="text-right"><div class="font-semibold">預計抵達</div><div class="text-[11px] opacity-80">ETA</div></div>
@@ -1144,7 +1275,7 @@
                 `;
             } else {
                 el.innerHTML = `
-                    <div class="grid grid-cols-[88px_1fr_92px] sm:grid-cols-[110px_1fr_110px] items-center">
+                    <div class="w-full max-w-3xl mx-auto grid grid-cols-[96px_1fr_92px] sm:grid-cols-[120px_1fr_110px] items-center">
                         <button onclick="toggleInlineRouteSearch()" class="flex items-center gap-1.5 text-left hover:text-slate-900 dark:hover:text-white transition">
                             <div><div class="font-semibold">路線編號</div><div class="text-[11px] opacity-80">Line</div></div>
                             <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
@@ -1198,19 +1329,21 @@
                     const color = st.type === 'lrt' ? '#05A65E' : st.type === 'bus' ? '#D31823' : (MTR_LINES[st.lineCode]?.color || '#8E1A5B');
                     const tag = st.type === 'lrt' ? '輕鐵' : st.type === 'bus' ? '巴士' : (MTR_LINES[st.lineCode]?.name || '港鐵');
                     return `
-                        <div onclick="selectStationById('${escapeJsStr(st.id)}')" class="board-row px-4 sm:px-6 py-4 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-100/70 dark:hover:bg-slate-800/70 transition">
-                            <div class="flex items-center gap-3.5 min-w-0">
-                                <span class="px-2.5 py-1 rounded-xl text-white text-xs font-extrabold shrink-0 shadow-sm" style="background-color: ${color}">${escapeHtml(tag)}</span>
-                                <div class="min-w-0">
-                                    <div class="font-extrabold text-lg text-slate-900 dark:text-white truncate leading-snug">${escapeHtml(st.name)}</div>
-                                    <div class="text-xs text-slate-400 truncate">${escapeHtml(st.enName)}</div>
+                        <div onclick="selectStationById('${escapeJsStr(st.id)}')" class="board-row px-4 sm:px-6 py-4 cursor-pointer hover:bg-slate-100/70 dark:hover:bg-slate-800/70 transition">
+                            <div class="w-full max-w-3xl mx-auto flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-3.5 min-w-0">
+                                    <span class="px-2.5 py-1 rounded-xl text-white text-xs font-extrabold shrink-0 shadow-sm" style="background-color: ${color}">${escapeHtml(tag)}</span>
+                                    <div class="min-w-0">
+                                        <div class="font-extrabold text-lg text-slate-900 dark:text-white truncate leading-snug">${escapeHtml(st.name)}</div>
+                                        <div class="text-xs text-slate-400 truncate">${escapeHtml(st.enName)}</div>
+                                    </div>
                                 </div>
-                            </div>
-                            <div class="flex items-center gap-2 shrink-0">
-                                <button onclick="event.stopPropagation(); removeFavorite('${escapeJsStr(st.id)}')" class="p-2 rounded-full text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition" title="從常用移除">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                                </button>
-                                <svg class="w-5 h-5 text-slate-300 dark:text-slate-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <button onclick="event.stopPropagation(); removeFavorite('${escapeJsStr(st.id)}')" class="p-2 rounded-full text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition" title="從常用移除">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                    </button>
+                                    <svg class="w-5 h-5 text-slate-300 dark:text-slate-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                                </div>
                             </div>
                         </div>
                     `;
@@ -1258,24 +1391,26 @@
                     }
 
                     return `
-                        <div onclick="addTripLeg('lrt', '${escapeJsStr(st.name)}', '${escapeJsStr(r.route_no)}', '${escapeJsStr(r.dest_ch)}', ${fareInfo.adultFare})" class="board-row px-4 sm:px-6 py-3.5 grid grid-cols-[76px_1fr_auto_84px] sm:grid-cols-[100px_1fr_auto_104px] items-center gap-2 sm:gap-4 cursor-pointer hover:bg-emerald-50/40 dark:hover:bg-slate-800/70 active:scale-[0.995] transition">
-                            <!-- 路線編號 + 八達通車費 -->
-                            <div class="flex flex-col items-start">
-                                <div class="font-black text-2xl sm:text-3xl tracking-tight text-slate-900 dark:text-white tabular-nums leading-none">${escapeHtml(r.route_no)}</div>
-                                <span class="mt-1.5 inline-flex items-center px-1.5 py-0.5 rounded-md text-[11px] font-extrabold bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 tabular-nums">
-                                    ${fareInfo.formatted}
-                                </span>
+                        <div onclick="addTripLeg('lrt', '${escapeJsStr(st.name)}', '${escapeJsStr(r.route_no)}', '${escapeJsStr(r.dest_ch)}', ${fareInfo.adultFare})" class="board-row px-4 sm:px-6 py-3.5 cursor-pointer hover:bg-emerald-50/40 dark:hover:bg-slate-800/70 active:scale-[0.995] transition">
+                            <div class="w-full max-w-3xl mx-auto grid grid-cols-[76px_1fr_auto_84px] sm:grid-cols-[100px_1fr_auto_104px] items-center gap-2 sm:gap-4">
+                                <!-- 路線編號 + 八達通車費 -->
+                                <div class="flex flex-col items-start">
+                                    <div class="font-black text-2xl sm:text-3xl tracking-tight text-slate-900 dark:text-white tabular-nums leading-none">${escapeHtml(r.route_no)}</div>
+                                    <span class="mt-1.5 inline-flex items-center px-1.5 py-0.5 rounded-md text-[11px] font-extrabold bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 tabular-nums">
+                                        ${fareInfo.formatted}
+                                    </span>
+                                </div>
+                                <!-- 終點站 -->
+                                <div class="min-w-0">
+                                    <div class="font-extrabold text-lg sm:text-xl text-slate-900 dark:text-white leading-snug truncate">${escapeHtml(r.dest_ch)}</div>
+                                    ${r.via_ch ? `<div class="text-xs font-medium text-slate-500 dark:text-slate-400">${escapeHtml(r.via_ch)}</div>` : ''}
+                                    <div class="text-xs text-slate-400 truncate">${escapeHtml(r.dest_en || '')}</div>
+                                </div>
+                                <!-- 列車卡數圖示 -->
+                                <div class="px-1">${renderLrtCarSvg(r.train_length)}</div>
+                                <!-- ETA 時間 -->
+                                <div class="text-right">${etaHtml}</div>
                             </div>
-                            <!-- 終點站 -->
-                            <div class="min-w-0">
-                                <div class="font-extrabold text-lg sm:text-xl text-slate-900 dark:text-white leading-snug truncate">${escapeHtml(r.dest_ch)}</div>
-                                ${r.via_ch ? `<div class="text-xs font-medium text-slate-500 dark:text-slate-400">${escapeHtml(r.via_ch)}</div>` : ''}
-                                <div class="text-xs text-slate-400 truncate">${escapeHtml(r.dest_en || '')}</div>
-                            </div>
-                            <!-- 列車卡數圖示 -->
-                            <div class="px-1">${renderLrtCarSvg(r.train_length)}</div>
-                            <!-- ETA 時間 -->
-                            <div class="text-right">${etaHtml}</div>
                         </div>
                     `;
                 }).join('');
@@ -1294,33 +1429,35 @@
                     const fareInfo = calculateFareInfo('mtr', st, t);
                     const lineName = MTR_LINES[st.lineCode]?.name || '港鐵';
                     return `
-                        <div onclick="addTripLeg('mtr', '${escapeJsStr(st.name)}', '${escapeJsStr(lineName)}', '${escapeJsStr(t.dest)}', ${fareInfo.adultFare})" class="board-row px-4 sm:px-6 py-4 grid grid-cols-[95px_1fr_95px] sm:grid-cols-[120px_1fr_110px] items-center gap-2 cursor-pointer hover:bg-purple-50/40 dark:hover:bg-slate-800/70 active:scale-[0.995] transition">
-                            <!-- 月台菱形徽章 + 八達通車費 -->
-                            <div class="flex items-center gap-3 pl-1">
-                                <div class="w-8 h-8 sm:w-9 sm:h-9 text-white flex items-center justify-center shadow-sm diamond-badge shrink-0" style="background-color: ${lineColor}">
-                                    <span class="font-black text-sm sm:text-base leading-none">${escapeHtml(t.plat)}</span>
+                        <div onclick="addTripLeg('mtr', '${escapeJsStr(st.name)}', '${escapeJsStr(lineName)}', '${escapeJsStr(t.dest)}', ${fareInfo.adultFare})" class="board-row px-4 sm:px-6 py-4 cursor-pointer hover:bg-purple-50/40 dark:hover:bg-slate-800/70 active:scale-[0.995] transition">
+                            <div class="w-full max-w-3xl mx-auto grid grid-cols-[95px_1fr_95px] sm:grid-cols-[120px_1fr_110px] items-center gap-2">
+                                <!-- 月台菱形徽章 + 八達通車費 -->
+                                <div class="flex items-center gap-3 pl-1">
+                                    <div class="w-8 h-8 sm:w-9 sm:h-9 text-white flex items-center justify-center shadow-sm diamond-badge shrink-0" style="background-color: ${lineColor}">
+                                        <span class="font-black text-sm sm:text-base leading-none">${escapeHtml(t.plat)}</span>
+                                    </div>
+                                    <div class="leading-tight">
+                                        <div class="text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300">月台</div>
+                                        <span class="mt-0.5 inline-block px-1.5 py-0.5 rounded-md text-[11px] font-extrabold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200 tabular-nums">
+                                            ${fareInfo.formatted}
+                                        </span>
+                                    </div>
                                 </div>
-                                <div class="leading-tight">
-                                    <div class="text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300">月台</div>
-                                    <span class="mt-0.5 inline-block px-1.5 py-0.5 rounded-md text-[11px] font-extrabold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200 tabular-nums">
-                                        ${fareInfo.formatted}
-                                    </span>
+                                <!-- 置中終點站 -->
+                                <div class="text-center min-w-0 px-2">
+                                    <div class="font-extrabold text-xl sm:text-2xl text-slate-900 dark:text-white leading-snug truncate">${escapeHtml(t.dest)}</div>
+                                    <div class="text-xs sm:text-sm text-slate-400 truncate mt-0.5">${escapeHtml(t.destEn || '')}</div>
                                 </div>
-                            </div>
-                            <!-- 置中終點站 -->
-                            <div class="text-center min-w-0 px-2">
-                                <div class="font-extrabold text-xl sm:text-2xl text-slate-900 dark:text-white leading-snug truncate">${escapeHtml(t.dest)}</div>
-                                <div class="text-xs sm:text-sm text-slate-400 truncate mt-0.5">${escapeHtml(t.destEn || '')}</div>
-                            </div>
-                            <!-- 右側 ETA -->
-                            <div class="text-right">
-                                ${isArriving
-                                    ? `<span class="inline-block px-2.5 py-1 rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300 font-black text-sm">即將抵達</span>`
-                                    : `<div class="flex items-center justify-end gap-1.5 tabular-nums">
-                                           <span class="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white leading-none">${t.ttnt}</span>
-                                           <div class="text-[11px] leading-tight text-slate-400 font-medium text-left"><div>分鐘</div><div>min</div></div>
-                                       </div>`
-                                }
+                                <!-- 右側 ETA -->
+                                <div class="text-right">
+                                    ${isArriving
+                                        ? `<span class="inline-block px-2.5 py-1 rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300 font-black text-sm">即將抵達</span>`
+                                        : `<div class="flex items-center justify-end gap-1.5 tabular-nums">
+                                               <span class="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white leading-none">${t.ttnt}</span>
+                                               <div class="text-[11px] leading-tight text-slate-400 font-medium text-left"><div>分鐘</div><div>min</div></div>
+                                           </div>`
+                                    }
+                                </div>
                             </div>
                         </div>
                     `;
@@ -1344,41 +1481,60 @@
                 body.innerHTML = routes.map(r => {
                     const op = BUS_OPERATORS[r.operator] || BUS_OPERATORS.KMB;
                     const fareInfo = calculateFareInfo('bus', st, r);
-                    const primaryEta = r.etas[0];
-                    const nextEtas = r.etas.slice(1);
-                    const isUrgent = r.isUrgent || primaryEta <= 1;
+                    const etas = Array.isArray(r.etas) ? r.etas : [];
+                    const primaryEta = etas.length > 0 ? etas[0] : null;
+                    const isUrgent = Boolean(r.isUrgent || (primaryEta !== null && primaryEta <= 1));
 
-                    const primaryHtml = isUrgent && primaryEta <= 1
-                        ? `<div class="font-black text-lg sm:text-xl text-amber-500 leading-tight tabular-nums">${primaryEta <= 0 ? '即將' : `${primaryEta} 分鐘`}</div>`
-                        : `<div class="flex items-center justify-end gap-1 tabular-nums">
-                               <span class="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white leading-none">${primaryEta}</span>
-                               <div class="text-[11px] leading-tight text-slate-400 font-medium text-left"><div>分鐘</div><div>min</div></div>
-                           </div>`;
+                    let primaryHtml = `<span class="text-2xl font-black text-slate-400">-</span>`;
+                    if (primaryEta !== null) {
+                        if (primaryEta <= 0) {
+                            primaryHtml = `<span class="text-base sm:text-lg font-black text-amber-500">即將抵達</span>`;
+                        } else if (isUrgent) {
+                            primaryHtml = `
+                                <div class="text-base sm:text-lg font-black text-amber-500 tabular-nums leading-tight">
+                                    ${primaryEta} 分鐘
+                                </div>
+                            `;
+                        } else {
+                            primaryHtml = `
+                                <div class="flex items-center justify-end gap-1 tabular-nums">
+                                    <span class="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white leading-none">${primaryEta}</span>
+                                    <div class="text-[11px] leading-tight text-slate-400 font-medium text-left"><div>分鐘</div><div>min</div></div>
+                                </div>
+                            `;
+                        }
+                    }
 
-                    const subEtasHtml = nextEtas.map(m => `<div class="text-xs font-medium text-slate-500 dark:text-slate-400 leading-snug tabular-nums">${m <= 0 ? '即將' : `${m} 分鐘`}</div>`).join('');
+                    const subEtasHtml = etas.slice(1).map(m => `
+                        <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums leading-tight">
+                            ${m <= 0 ? '即將' : `${m} 分鐘`}
+                        </div>
+                    `).join('');
 
                     return `
-                        <div onclick="addTripLeg('bus', '${escapeJsStr(st.name)}', '${escapeJsStr(r.route)}', '${escapeJsStr(r.dest)}', ${fareInfo.adultFare}, '${escapeJsStr(r.operator)}')" class="board-row px-4 sm:px-6 py-3.5 grid grid-cols-[96px_1fr_92px] sm:grid-cols-[120px_1fr_110px] items-center gap-2 cursor-pointer hover:bg-red-50/35 dark:hover:bg-slate-800/70 active:scale-[0.995] transition">
-                            <!-- 左：營運商膠囊 + 車費標籤 + 特大彩色路線號 -->
-                            <div class="flex flex-col items-start">
-                                <div class="flex items-center gap-1 mb-1 flex-wrap">
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${op.badgeBg}">${op.label}</span>
-                                    <span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200 tabular-nums">${fareInfo.formatted}</span>
+                        <div onclick="addTripLeg('bus', '${escapeJsStr(st.name)}', '${escapeJsStr(r.route)}', '${escapeJsStr(r.dest)}', ${fareInfo.adultFare}, '${escapeJsStr(r.operator)}')" class="board-row px-4 sm:px-6 py-3.5 cursor-pointer hover:bg-red-50/35 dark:hover:bg-slate-800/70 active:scale-[0.995] transition">
+                            <div class="w-full max-w-3xl mx-auto grid grid-cols-[96px_1fr_92px] sm:grid-cols-[120px_1fr_110px] items-center gap-2">
+                                <!-- 左：營運商膠囊 + 車費標籤 + 特大彩色路線號 -->
+                                <div class="flex flex-col items-start">
+                                    <div class="flex items-center gap-1 mb-1 flex-wrap">
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${op.badgeBg}">${op.label}</span>
+                                        <span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200 tabular-nums">${fareInfo.formatted}</span>
+                                    </div>
+                                    <div class="font-black text-2xl sm:text-3xl tracking-tight leading-none tabular-nums ${op.textColor}">${escapeHtml(r.route)}</div>
                                 </div>
-                                <div class="font-black text-2xl sm:text-3xl tracking-tight leading-none tabular-nums ${op.textColor}">${escapeHtml(r.route)}</div>
-                            </div>
 
-                            <!-- 中：置中終點站 + 彩色上車站點 + 英文站名 -->
-                            <div class="text-center min-w-0 px-1">
-                                <div class="font-extrabold text-lg sm:text-xl text-slate-900 dark:text-white leading-snug truncate">${escapeHtml(r.dest)}</div>
-                                ${r.stopName ? `<div class="text-xs font-semibold truncate mt-0.5 ${op.textColor} opacity-90">${escapeHtml(r.stopName)}</div>` : ''}
-                                <div class="text-[11px] text-slate-400 truncate mt-0.5">${escapeHtml(r.destEn || '')}</div>
-                            </div>
+                                <!-- 中：置中終點站 + 彩色上車站點 + 英文站名 -->
+                                <div class="text-center min-w-0 px-1">
+                                    <div class="font-extrabold text-lg sm:text-xl text-slate-900 dark:text-white leading-snug truncate">${escapeHtml(r.dest)}</div>
+                                    ${r.stopName ? `<div class="text-xs font-semibold truncate mt-0.5 ${op.textColor} opacity-90">${escapeHtml(r.stopName)}</div>` : ''}
+                                    <div class="text-[11px] text-slate-400 truncate mt-0.5">${escapeHtml(r.destEn || '')}</div>
+                                </div>
 
-                            <!-- 右：特大首班 ETA + 隨後兩班時間 -->
-                            <div class="text-right flex flex-col items-end justify-center">
-                                ${primaryHtml}
-                                ${subEtasHtml ? `<div class="mt-1 space-y-0.5">${subEtasHtml}</div>` : ''}
+                                <!-- 右：特大首班 ETA + 隨後兩班時間 -->
+                                <div class="text-right flex flex-col items-end justify-center">
+                                    ${primaryHtml}
+                                    ${subEtasHtml ? `<div class="mt-1 space-y-0.5">${subEtasHtml}</div>` : ''}
+                                </div>
                             </div>
                         </div>
                     `;
@@ -1387,7 +1543,7 @@
         }
 
         /**
-         * 11. 側欄列表渲染 (iPad & 電腦版) 與 彈出式選擇器 (手機/全平台通用)
+         * 11. 側欄列表渲染 (電腦抽屜 / 側欄) 與 彈出式選擇器 (全平台通用)
          */
         function renderSidebarList() {
             const listEl = document.getElementById('sidebar-station-list');
@@ -1468,52 +1624,85 @@
 
         function renderModalOptions(query) {
             const listEl = document.getElementById('modal-list');
+            if (!listEl) return;
+
             if (state.modalMode === 'operator') {
                 listEl.innerHTML = Object.entries(BUS_OPERATORS).map(([key, op]) => {
                     const active = state.busOperatorFilter === key;
                     return `
-                        <button onclick="setBusOperatorFilter('${key}')" class="w-full flex items-center justify-between px-4 py-3 rounded-2xl text-left transition ${active ? 'bg-red-50 dark:bg-red-500/15 text-red-600 dark:text-red-400 font-bold' : 'hover:bg-slate-100 dark:hover:bg-slate-800'}">
-                            <span>${op.label}</span>
-                            ${active ? '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+                        <button onclick="selectBusOperator('${escapeJsStr(key)}')" class="w-full flex items-center justify-between px-4 py-3 rounded-2xl text-left transition ${
+                            active
+                                ? 'bg-red-50 dark:bg-red-500/15 text-red-700 dark:text-red-300 font-bold ring-1 ring-red-200 dark:ring-red-500/30'
+                                : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200'
+                        }">
+                            <span class="flex items-center gap-2.5">
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${op.badgeBg}">${escapeHtml(op.label)}</span>
+                                <span class="text-sm font-bold">${escapeHtml(op.label)}</span>
+                            </span>
+                            ${active ? '<svg class="w-5 h-5 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
                         </button>
                     `;
                 }).join('');
                 return;
             }
 
-            const items = STATIONS.filter(s => s.type === state.mode && `${s.name} ${s.enName} ${s.district || ''}`.toLowerCase().includes(query));
+            // 車站清單模式
+            let stations = STATIONS.filter(s => s.type === state.mode);
+            if (query) {
+                stations = stations.filter(s => {
+                    const lineName = s.lineCode ? (MTR_LINES[s.lineCode]?.name || '') : '';
+                    return `${s.name} ${s.enName} ${s.district || ''} ${s.lineCode || ''} ${lineName}`.toLowerCase().includes(query);
+                });
+            }
+
+            if (stations.length === 0) {
+                listEl.innerHTML = `<div class="py-10 text-center text-sm text-slate-400">找不到相符的車站</div>`;
+                return;
+            }
+
             const currentId = state.selectedIds[state.mode];
-            listEl.innerHTML = items.map(st => {
+            listEl.innerHTML = stations.map(st => {
                 const active = st.id === currentId;
-                const tag = st.type === 'mtr' ? MTR_LINES[st.lineCode]?.name : st.district;
-                const dotColor = st.type === 'lrt' ? '#05A65E' : st.type === 'bus' ? '#D31823' : (MTR_LINES[st.lineCode]?.color || '#8E1A5B');
+                const badgeColor = st.type === 'lrt' ? '#05A65E' : st.type === 'bus' ? '#D31823' : (MTR_LINES[st.lineCode]?.color || '#8E1A5B');
+                const subTag = st.type === 'mtr'
+                    ? (MTR_LINES[st.lineCode]?.name || st.lineCode)
+                    : (st.district || (st.type === 'lrt' ? '輕鐵' : '巴士'));
+
                 return `
-                    <button onclick="selectStationById('${escapeJsStr(st.id)}')" class="w-full flex items-center justify-between px-4 py-3 rounded-2xl text-left transition ${active ? 'bg-slate-100 dark:bg-slate-800 font-bold' : 'hover:bg-slate-50 dark:hover:bg-slate-800/60'}">
+                    <button onclick="selectStationById('${escapeJsStr(st.id)}')" class="w-full flex items-center justify-between px-3.5 py-3 rounded-2xl text-left transition ${
+                        active
+                            ? 'bg-slate-100 dark:bg-slate-800 ring-1 ring-slate-300 dark:ring-slate-600'
+                            : 'hover:bg-slate-50 dark:hover:bg-slate-800/60'
+                    }">
                         <div class="flex items-center gap-3 min-w-0">
-                            <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${dotColor}"></span>
+                            <span class="px-2 py-0.5 rounded-lg text-[11px] font-extrabold text-white shrink-0" style="background-color: ${badgeColor}">${escapeHtml(subTag)}</span>
                             <div class="min-w-0">
-                                <div class="text-sm font-bold text-slate-900 dark:text-white truncate">${escapeHtml(st.name)}</div>
-                                <div class="text-xs text-slate-400 truncate">${escapeHtml(st.enName)} ${tag ? `・ ${escapeHtml(tag)}` : ''}</div>
+                                <div class="font-bold text-sm text-slate-900 dark:text-white truncate">${escapeHtml(st.name)}</div>
+                                <div class="text-xs text-slate-400 truncate">${escapeHtml(st.enName)}</div>
                             </div>
                         </div>
-                        ${active ? '<svg class="w-5 h-5 text-blue-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+                        ${active ? '<svg class="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
                     </button>
                 `;
             }).join('');
         }
 
-        function setBusOperatorFilter(opKey) {
+        function selectBusOperator(opKey) {
             state.busOperatorFilter = opKey;
             closePickerModal();
             renderBoardHeader();
             renderBoardBody();
+            const opLabel = BUS_OPERATORS[opKey]?.label || '所有巴士';
+            showToast(`已篩選：${opLabel}`);
         }
 
         function toggleInlineRouteSearch() {
             const wrap = document.getElementById('inline-route-search-wrap');
+            if (!wrap) return;
             const isHidden = wrap.classList.toggle('hidden');
             if (!isHidden) {
-                document.getElementById('inline-route-search').focus();
+                const input = document.getElementById('inline-route-search');
+                if (input) setTimeout(() => input.focus(), 50);
             } else {
                 clearInlineRouteSearch();
             }
